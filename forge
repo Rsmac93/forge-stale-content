@@ -1,24 +1,28 @@
 #!/usr/bin/env bash
-# Run the Atlassian Forge CLI with the right Node.
+# Run the Atlassian Forge CLI.
 #
-# Two traps this avoids:
+# Three traps this avoids:
 #   1. `forge` on your PATH is Foundry's forge (Solidity), not this one.
 #   2. `npx forge` fetches an unrelated npm package called "forge".
+#   3. System Node is 18; the Atlassian CLI needs 20+.
 #
-# Always use ./forge from this directory.
+# The CLI is installed once inside an isolated Node 22, shared by every
+# project, so it is never a per-project dependency. Your system Node and
+# anything else running on this machine are untouched.
 #
-# System Node is 18 and Atlassian's CLI needs 20+, so this uses an isolated
-# Node 22 in ~/.local/share/node22. Your system Node and your bots are
-# untouched.
+# Always use ./forge from the project directory.
 
 set -euo pipefail
 
 NODE_DIR="$HOME/.local/share/node22"
-if [ ! -x "$NODE_DIR/bin/node" ]; then
-  echo "Node 22 not found at $NODE_DIR" >&2
-  echo "Re-download it, or point NODE_DIR in this script at any Node >= 20.18.1" >&2
+FORGE="$NODE_DIR/bin/forge"
+
+if [ ! -x "$FORGE" ]; then
+  echo "Forge CLI not found at $FORGE" >&2
+  echo "Install it with:" >&2
+  echo "  PATH=\"$NODE_DIR/bin:\$PATH\" npm install -g @forge/cli@latest" >&2
   exit 1
 fi
 
 export PATH="$NODE_DIR/bin:$PATH"
-exec "$(dirname "$0")/node_modules/.bin/forge" "$@"
+exec "$FORGE" "$@"
